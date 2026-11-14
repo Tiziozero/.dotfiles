@@ -1,1 +1,1 @@
-/home/kleidi/code/onin_gala/syntax/gala.vim
+/home/kleidi/code/galayalang/syntax/gala.vim
