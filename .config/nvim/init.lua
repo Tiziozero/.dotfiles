@@ -266,3 +266,14 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.opt_local.expandtab = true
   end,
 })
+-- Always use Unix line endings
+vim.opt.fileformat = "unix"
+vim.opt.fileformats = { "unix", "dos" }
+
+-- Force Unix line endings when saving
+vim.api.nvim_create_autocmd("BufWritePre", {
+    pattern = "*",
+    callback = function()
+        vim.bo.fileformat = "unix"
+    end,
+})
