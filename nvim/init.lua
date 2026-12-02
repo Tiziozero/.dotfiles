@@ -97,35 +97,63 @@ vim.keymap.set("n", "<leader>g", builtin.live_grep, { desc = "Grep all files" })
 vim.keymap.set("n", "<leader>f", builtin.find_files, {})
 vim.keymap.set("n", "<C-p>", builtin.git_files, {})
 
-local function silly_mason_bs()
-    local cmp = require("cmp")
 
-    require("luasnip.loaders.from_vscode").lazy_load()
-    cmp.setup({
-        mapping = cmp.mapping.preset.insert({
-            ['<C-b>'] = cmp.mapping.scroll_docs(-4),
-            ['<C-f>'] = cmp.mapping.scroll_docs(4),
-            ['<C-o>'] = cmp.mapping.complete(),
-            ['<C-e>'] = cmp.mapping.abort(),
-            ['<Tab>'] = cmp.mapping.confirm({ select = true }),
-
-        }),
-        snippet = {
-            expand = function(args)
-                require('luasnip').lsp_expand(args.body)
-            end,
-        },
-        sources = cmp.config.sources({
-            { name = 'nvim_lsp' },
-            { name = 'luasnip' },
-        }, {
-                { name = 'buffer' },
-            }),
-    })
+local function setup_lsp()
     require("mason").setup()
-    require("mason-lspconfig").setup()
+
+    require("mason-lspconfig").setup({
+        -- automatic_enable = true,
+    })
+
+    local capabilities = require("cmp_nvim_lsp").default_capabilities()
+    local mason = vim.fn.stdpath("data") .. "/mason/packages/"
+
+    vim.lsp.config("html", {
+        cmd = {
+            "node",
+            mason .. "html-lsp/node_modules/vscode-langservers-extracted/bin/vscode-html-language-server",
+            "--stdio",
+        },
+        capabilities = capabilities,
+    })
+
+    vim.lsp.config("tailwindcss", {
+        cmd = {
+            "node",
+            mason .. "tailwindcss-language-server/node_modules/@tailwindcss/language-server/bin/tailwindcss-language-server",
+            "--stdio",
+        },
+        capabilities = capabilities,
+    })
 end
-silly_mason_bs()
+
+-- completion
+local cmp = require("cmp")
+
+require("luasnip.loaders.from_vscode").lazy_load()
+
+cmp.setup({
+    mapping = cmp.mapping.preset.insert({
+        ["<C-b>"] = cmp.mapping.scroll_docs(-4),
+        ["<C-f>"] = cmp.mapping.scroll_docs(4),
+        ["<C-o>"] = cmp.mapping.complete(),
+        ["<C-e>"] = cmp.mapping.abort(),
+        ["<Tab>"] = cmp.mapping.confirm({ select = true }),
+    }),
+    snippet = {
+        expand = function(args)
+            require("luasnip").lsp_expand(args.body)
+        end,
+    },
+    sources = cmp.config.sources({
+        { name = "nvim_lsp" },
+        { name = "luasnip" },
+    }, {
+        { name = "buffer" },
+    }),
+})
+setup_lsp()
+
 
 -- other remaps
 -- move lines with K/J
@@ -219,8 +247,8 @@ function setcs(cs)
 end
 
 setcs("monokai-dimmed")
-setcs("rose-pine")
 setcs("bathory")
+setcs("rose-pine")
 -- expand tab golan
 vim.api.nvim_create_autocmd("FileType", {
     pattern = "go",
@@ -238,25 +266,23 @@ vim.filetype.add({
 })
 
 
-local function build_odin_split()
-    print("build");
-    -- vim.cmd("vsplit")
+local function build_split()
+    local build_file = vim.fn.findfile("build.py", ".;")
+
+    if build_file == "" then
+        vim.notify("No build.py found in current directory or parents", vim.log.levels.ERROR)
+        return
+    end
+
     vim.cmd("botright vsplit")
-    -- vim.cmd("wincmd l")
     vim.cmd("wincmd l")
+    vim.cmd("vertical resize 30")
 
-    vim.cmd("vertical resize 30");
-
-    --[[ vim.fn.termopen({ "odin", "run", "."}, {
-        on_exit = function(_, code, _)
-            vim.schedule(function() print("odin exited with status code ".. code) end)
-        end,
-    }) ]]
-    vim.cmd("terminal odin run .");
-    -- vim.cmd("wincmd h")
-    -- vim.cmd("startinsert");
+    vim.cmd("terminal python3 " .. vim.fn.shellescape(vim.fn.fnamemodify(build_file, ":p")))
 end
-vim.keymap.set("n", "<C-g>", build_odin_split)
+
+vim.keymap.set("n", "<C-g>", build_split, { desc = "Run build.py" })
+
 vim.api.nvim_create_autocmd("FileType", {
   pattern = { "javascript", "javascriptreact", "typescript", "typescriptreact", "htlm" },
   callback = function()
@@ -276,5 +302,25 @@ vim.api.nvim_create_autocmd("BufWritePre", {
     pattern = "*",
     callback = function()
         vim.bo.fileformat = "unix"
+    end,
+})
+-- Resize panes by one column/row
+-- vim.keymap.set("n", "<S-h>", "<cmd>vertical resize -1<CR>", { desc = "Decrease pane width" })
+-- vim.keymap.set("n", "<S-l>", "<cmd>vertical resize +1<CR>", { desc = "Increase pane width" })
+-- vim.keymap.set("n", "<S-j>", "<cmd>resize +1<CR>", { desc = "Increase pane height" })
+-- vim.keymap.set("n", "<S-k>", "<cmd>resize -1<CR>", { desc = "Decrease pane height" })
+vim.keymap.set("n", "<C-Left>", "<cmd>vertical resize -2<CR>")
+vim.keymap.set("n", "<C-Right>", "<cmd>vertical resize +2<CR>")
+vim.keymap.set("n", "<C-Down>", "<cmd>resize +2<CR>")
+vim.keymap.set("n", "<C-Up>", "<cmd>resize -2<CR>")
+
+
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = "html",
+    callback = function()
+        vim.opt_local.tabstop = 2
+        vim.opt_local.shiftwidth = 2
+        vim.opt_local.softtabstop = 2
+        vim.opt_local.expandtab = true
     end,
 })
